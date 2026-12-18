@@ -1,0 +1,124 @@
+<Window x:Class="DuplicateOrganizer.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:l="clr-namespace:DuplicateOrganizer"
+        Title="Duplicate Organizer" Width="1280" Height="800" MinWidth="900" MinHeight="580" WindowStartupLocation="CenterScreen" Background="#04060A" Icon="app.ico" AllowDrop="True" UseLayoutRounding="True" TextOptions.TextFormattingMode="Ideal">
+  <WindowChrome.WindowChrome><WindowChrome CaptionHeight="44" ResizeBorderThickness="6" GlassFrameThickness="0,0,0,1" CornerRadius="0" UseAeroCaptionButtons="False"/></WindowChrome.WindowChrome>
+  <Grid x:Name="Root" Background="#04060A">
+    <l:Crystal x:Name="crystal"/>
+    <Viewbox Stretch="Uniform">
+      <Grid Width="1280" Height="800" x:Name="Stage">
+        <l:Tunnel x:Name="tunnel" Width="1280" Height="800" IsHitTestVisible="False"/>
+
+        <Grid x:Name="vHome" Visibility="Collapsed">
+          <StackPanel Width="410" Margin="56,0,0,40" HorizontalAlignment="Left" VerticalAlignment="Center">
+            <TextBlock Style="{StaticResource Title}" FontSize="54" LineHeight="58" Text="Drop a folder into the field"/>
+            <TextBlock x:Name="homeText" Style="{StaticResource Sub}" Margin="0,18,0,0" Text="Every block is one file. Start, and matching files will find each other."/>
+            <TextBlock Style="{StaticResource Small}" Margin="0,24,0,8" Text="Folder"/>
+            <DockPanel><Button x:Name="btnBrowse" DockPanel.Dock="Right" Style="{StaticResource Ghost}" Margin="8,0,0,0" Height="48" Content="Browse" Click="Browse"/>
+              <TextBox x:Name="path" Height="48" Padding="12,0" VerticalContentAlignment="Center" FontFamily="{StaticResource Body}" FontSize="15" Background="#CC080E18" Foreground="{StaticResource Text}" CaretBrush="White" BorderBrush="{StaticResource Edge}" AutomationProperties.Name="Folder" TextChanged="PathChanged" KeyDown="PathKey"/></DockPanel>
+            <DockPanel Margin="0,16,0,0"><CheckBox x:Name="optSub" DockPanel.Dock="Right" Style="{StaticResource Switch}" AutomationProperties.Name="Include subfolders" Click="Options"/><StackPanel VerticalAlignment="Center"><TextBlock FontSize="15" FontWeight="Medium" Text="Include subfolders"/><TextBlock Style="{StaticResource Small}" Text="Check every folder inside this one"/></StackPanel></DockPanel>
+            <DockPanel Margin="0,8,0,0"><CheckBox x:Name="optVid" DockPanel.Dock="Right" Style="{StaticResource Switch}" AutomationProperties.Name="Compare videos by their frames" Click="Options"/><StackPanel VerticalAlignment="Center"><TextBlock FontSize="15" FontWeight="Medium" Text="Compare videos by their frames"/><TextBlock x:Name="vidNote" Style="{StaticResource Small}" Text="Finds the same video under a different title"/></StackPanel></DockPanel>
+            <Button x:Name="btnScan" Style="{StaticResource Primary}" Height="56" FontSize="16" Margin="0,22,0,0" Content="Start scan" Click="StartScan"/>
+            <TextBlock x:Name="homeError" Margin="0,10,0,0" Foreground="{StaticResource Orange}" TextWrapping="Wrap" Visibility="Collapsed"/>
+          </StackPanel>
+        </Grid>
+
+        <Grid x:Name="vScan" Visibility="Collapsed">
+          <StackPanel Width="380" Margin="56,0,0,40" HorizontalAlignment="Left" VerticalAlignment="Center">
+            <StackPanel Orientation="Horizontal"><TextBlock x:Name="pct" FontFamily="{StaticResource Head}" FontWeight="Light" FontSize="150" LineStackingStrategy="BlockLineHeight" LineHeight="132" Text="0"/><TextBlock FontFamily="{StaticResource Head}" FontWeight="Light" FontSize="56" VerticalAlignment="Bottom" Margin="6,0,0,4" Text="%"/></StackPanel>
+            <TextBlock x:Name="stage" Margin="0,24,0,0" FontFamily="{StaticResource Head}" FontWeight="Medium" FontSize="26" Text="Listing files"/>
+            <TextBlock x:Name="scanText" Style="{StaticResource Sub}" Margin="0,6,0,0"/>
+            <StackPanel Orientation="Horizontal" Margin="0,26,0,0"><StackPanel Margin="0,0,40,0"><TextBlock x:Name="nFiles" FontFamily="{StaticResource Head}" FontSize="30" Text="0"/><TextBlock Style="{StaticResource Small}" Text="files"/></StackPanel><StackPanel><TextBlock x:Name="nSets" FontFamily="{StaticResource Head}" FontSize="30" Text="0"/><TextBlock Style="{StaticResource Small}" Text="matches found"/></StackPanel></StackPanel>
+            <TextBlock x:Name="nowFile" Margin="0,24,0,0" FontSize="13" TextTrimming="CharacterEllipsis"/>
+            <Button HorizontalAlignment="Left" Margin="0,20,0,0" Style="{StaticResource Ghost}" Content="Stop" Click="StopScan"/>
+          </StackPanel>
+        </Grid>
+
+        <Grid x:Name="vClean" Visibility="Collapsed">
+          <StackPanel Width="390" Margin="56,0,0,40" HorizontalAlignment="Left" VerticalAlignment="Center">
+            <TextBlock Style="{StaticResource Title}" FontSize="60" LineHeight="64" Text="Not one duplicate"/><TextBlock x:Name="cleanText" Style="{StaticResource Sub}" Margin="0,20,0,0"/>
+            <StackPanel Orientation="Horizontal" Margin="0,26,0,0"><Button Style="{StaticResource Primary}" Content="Scan another folder" Click="GoHome"/><Button x:Name="cleanSkipped" Style="{StaticResource Ghost}" Margin="12,0,0,0" Click="GoSkipped"/></StackPanel>
+          </StackPanel>
+        </Grid>
+
+        <Grid x:Name="vResults" Visibility="Collapsed">
+          <DockPanel Width="310" Margin="28,60,0,92" HorizontalAlignment="Left">
+            <StackPanel DockPanel.Dock="Top" Margin="10,0,0,12"><TextBlock x:Name="setsTitle" Style="{StaticResource Title}" FontSize="44" LineHeight="48"/><TextBlock x:Name="setsSub" Foreground="{StaticResource Quiet}" Margin="0,2,0,0"/></StackPanel>
+            <StackPanel DockPanel.Dock="Bottom"><Button x:Name="skippedLink" Style="{StaticResource Plain}" Margin="10,4,0,8" Click="GoSkipped"/><Button x:Name="btnOrganize" Style="{StaticResource Primary}" Height="52" Click="GoConfirm"/></StackPanel>
+            <ListBox x:Name="list" Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.CanContentScroll="True" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.ScrollUnit="Pixel" ItemContainerStyle="{StaticResource Row}" SelectionChanged="PickSet" AutomationProperties.Name="Sets of duplicates">
+              <ListBox.ItemTemplate><DataTemplate>
+                <DockPanel Height="54"><CheckBox Style="{StaticResource Tick}" IsChecked="{Binding Include, Mode=TwoWay}" AutomationProperties.Name="Organize this set" VerticalAlignment="Center" Margin="0,0,2,0"/>
+                  <Border Width="64" Height="36" Background="#101C2E" ClipToBounds="True"><Image Source="{Binding Thumb}" Stretch="UniformToFill"/></Border>
+                  <StackPanel Margin="10,0,0,0" VerticalAlignment="Center"><TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/><TextBlock Text="{Binding Meta}" FontSize="12" Foreground="{StaticResource Quiet}" TextTrimming="CharacterEllipsis"/></StackPanel></DockPanel>
+              </DataTemplate></ListBox.ItemTemplate>
+            </ListBox>
+          </DockPanel>
+          <Canvas x:Name="caps"/>
+          <StackPanel x:Name="fusedNote" Width="620" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="516,552,0,0" Visibility="Collapsed"><TextBlock x:Name="verdict" TextAlignment="Center" FontFamily="{StaticResource Head}" FontWeight="Medium" FontSize="26"/><TextBlock x:Name="fuseText" Style="{StaticResource Sub}" TextAlignment="Center" FontSize="14"/></StackPanel>
+          <DockPanel Margin="405,656,33,0" Height="46" VerticalAlignment="Top">
+            <TextBlock x:Name="tFrom" Style="{StaticResource Small}" VerticalAlignment="Center" Width="46" Text="0:00"/>
+            <Button DockPanel.Dock="Right" Style="{StaticResource Ghost}" Margin="10,0,0,0" Padding="16,0" Content="Not the same" Click="NotSame"/><Button x:Name="btnFuse" DockPanel.Dock="Right" Style="{StaticResource Ghost}" Margin="16,0,0,0" Padding="16,0" Content="Fuse copies" Click="FuseCopies"/>
+            <TextBlock x:Name="tTo" DockPanel.Dock="Right" Style="{StaticResource Small}" VerticalAlignment="Center" Margin="14,0,0,0"/>
+            <Slider x:Name="slider" Style="{StaticResource Time}" ValueChanged="Seek" AutomationProperties.Name="Time in the video"/>
+          </DockPanel>
+        </Grid>
+
+        <Grid x:Name="vSkipped" Visibility="Collapsed">
+          <DockPanel Width="520" Margin="0,90,64,110" HorizontalAlignment="Right">
+            <TextBlock x:Name="skTitle" DockPanel.Dock="Top" Style="{StaticResource Title}" FontSize="46" LineHeight="50"/><TextBlock DockPanel.Dock="Top" Style="{StaticResource Sub}" Margin="0,14,0,18" Text="They could not be compared, so they were left alone."/>
+            <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,20,0,0"><Button Style="{StaticResource Primary}" Content="Try these again" Click="StartScan"/><Button Style="{StaticResource Ghost}" Margin="12,0,0,0" Content="Back" Click="BackFromSkipped"/></StackPanel>
+            <ListBox x:Name="skList" Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ItemContainerStyle="{StaticResource Row}"><ListBox.ItemTemplate><DataTemplate><StackPanel Height="60" VerticalAlignment="Center"><TextBlock Margin="0,10,0,0" FontSize="15" FontWeight="SemiBold" Text="{Binding Title}" TextTrimming="CharacterEllipsis"/><TextBlock Style="{StaticResource Small}" Text="{Binding Meta}" TextTrimming="CharacterEllipsis"/></StackPanel></DataTemplate></ListBox.ItemTemplate></ListBox>
+          </DockPanel>
+        </Grid>
+
+        <Grid x:Name="vConfirm" Visibility="Collapsed">
+          <StackPanel Width="330" Margin="56,0,0,60" HorizontalAlignment="Left" VerticalAlignment="Center">
+            <TextBlock x:Name="cfTitle" Style="{StaticResource Title}" FontSize="42" LineHeight="46"/><TextBlock x:Name="cfText" Style="{StaticResource Sub}" Margin="0,18,0,0"/>
+            <StackPanel Orientation="Horizontal" Margin="0,24,0,0"><Button x:Name="btnMove" Style="{StaticResource Primary}" Content="Move files" Click="MoveFiles"/><Button Style="{StaticResource Ghost}" Margin="12,0,0,0" Content="Cancel" Click="GoResults"/></StackPanel>
+          </StackPanel>
+        </Grid>
+        <Grid x:Name="vDone" Visibility="Collapsed">
+          <StackPanel Width="320" Margin="56,0,0,60" HorizontalAlignment="Left" VerticalAlignment="Center">
+            <TextBlock x:Name="doneTitle" Style="{StaticResource Title}" FontSize="60" LineHeight="64" Text="Sorted"/><TextBlock x:Name="doneText" Style="{StaticResource Sub}" Margin="0,16,0,0"/>
+            <StackPanel Width="270" HorizontalAlignment="Left" Margin="0,24,0,0"><Button x:Name="btnOpen" Style="{StaticResource Primary}" Content="Open duplicates folder" Click="OpenOut"/><Button x:Name="btnUndoLast" Style="{StaticResource Ghost}" Margin="0,10,0,0" Content="Undo" Click="UndoLast"/><Button Style="{StaticResource Ghost}" Margin="0,10,0,0" Content="Scan another folder" Click="GoHome"/></StackPanel>
+          </StackPanel>
+        </Grid>
+        <Canvas x:Name="pads" Visibility="Collapsed"/>
+
+        <Grid x:Name="vHistory" Visibility="Collapsed">
+          <TextBlock Style="{StaticResource Title}" FontSize="44" LineHeight="48" Margin="56,60,0,0" Text="History"/>
+          <TextBlock x:Name="noHistory" Style="{StaticResource Sub}" Width="420" HorizontalAlignment="Left" Margin="540,330,0,0" Text="Nothing here yet. Each time you organize a folder, it becomes a layer that you can undo."/>
+          <Canvas x:Name="runs"/>
+          <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,640,48,0"><Button x:Name="newer" Style="{StaticResource Ghost}" Content="Newer" Click="Newer"/><Button x:Name="older" Style="{StaticResource Ghost}" Margin="10,0,0,0" Content="Older" Click="Older"/></StackPanel>
+        </Grid>
+
+        <Grid x:Name="vSettings" Visibility="Collapsed">
+          <StackPanel Width="760" Margin="56,0,0,50" HorizontalAlignment="Left" VerticalAlignment="Center"><TextBlock Style="{StaticResource Title}" FontSize="46" LineHeight="50" Margin="0,0,0,18" Text="Settings"/><StackPanel x:Name="rows"/></StackPanel>
+        </Grid>
+
+        <Grid x:Name="vUpdate" Visibility="Collapsed">
+          <StackPanel Width="510" Margin="0,0,64,50" HorizontalAlignment="Right" VerticalAlignment="Center">
+            <TextBlock x:Name="upTitle" Style="{StaticResource Title}" FontSize="46" LineHeight="50"/><TextBlock x:Name="upText" Style="{StaticResource Sub}" Margin="0,16,0,16"/><StackPanel x:Name="upNotes"/>
+            <StackPanel Orientation="Horizontal" Margin="0,24,0,0"><Button x:Name="btnUpdate" Style="{StaticResource Primary}" Content="Update now" Click="InstallUpdate"/><Button Style="{StaticResource Ghost}" Margin="12,0,0,0" Content="Later" Click="GoHome"/><Button x:Name="btnSkip" Style="{StaticResource Plain}" Margin="20,8,0,0" Content="Skip this version" Click="SkipVersion"/></StackPanel>
+          </StackPanel>
+        </Grid>
+        <Grid x:Name="vUpdating" Visibility="Collapsed">
+          <StackPanel Width="470" Margin="0,0,64,50" HorizontalAlignment="Right" VerticalAlignment="Center">
+            <StackPanel Orientation="Horizontal"><TextBlock x:Name="upPct" FontFamily="{StaticResource Head}" FontWeight="Light" FontSize="130" LineStackingStrategy="BlockLineHeight" LineHeight="116" Text="0"/><TextBlock FontFamily="{StaticResource Head}" FontWeight="Light" FontSize="50" VerticalAlignment="Bottom" Margin="6,0,0,4" Text="%"/></StackPanel>
+            <TextBlock x:Name="upStage" Margin="0,22,0,0" FontFamily="{StaticResource Head}" FontWeight="Medium" FontSize="26" TextWrapping="Wrap"/><TextBlock Style="{StaticResource Sub}" Margin="0,8,0,0" Text="Keep the app open. Your settings and history stay as they are. If the new version does not open, this one comes back by itself."/>
+            <Button x:Name="btnCancelUp" HorizontalAlignment="Left" Margin="0,24,0,0" Style="{StaticResource Ghost}" Content="Cancel update" Click="CancelUpdate"/>
+          </StackPanel>
+        </Grid>
+
+        <l:Cut x:Name="dock" Size="14" Fill="#DC0C1422" Stroke="#4C96BEEB" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,18">
+          <StackPanel Orientation="Horizontal" Margin="5"><RadioButton x:Name="tabScan" GroupName="dock" Style="{StaticResource Tab}" Content="Scan" Click="TabScan"/><RadioButton x:Name="tabResults" GroupName="dock" Style="{StaticResource Tab}" Margin="2,0,0,0" Content="Results" Click="TabResults"/><RadioButton x:Name="tabHistory" GroupName="dock" Style="{StaticResource Tab}" Margin="2,0,0,0" Content="History" Click="TabHistory"/><RadioButton x:Name="tabSettings" GroupName="dock" Style="{StaticResource Tab}" Margin="2,0,0,0" Content="Settings" Click="TabSettings"/></StackPanel>
+        </l:Cut>
+      </Grid>
+    </Viewbox>
+    <DockPanel Height="44" VerticalAlignment="Top">
+      <StackPanel Orientation="Horizontal" Margin="16,0,0,0" IsHitTestVisible="False"><Image Source="eye.png" Width="28" Height="28" RenderOptions.BitmapScalingMode="HighQuality"/><TextBlock Margin="10,0,0,0" VerticalAlignment="Center" FontFamily="{StaticResource Head}" FontWeight="Medium" Text="Duplicate Organizer"/></StackPanel>
+      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right">
+        <Button x:Name="upBadge" Style="{StaticResource Plain}" Foreground="{StaticResource Orange}" Height="44" Padding="16,0" FontWeight="SemiBold" Visibility="Collapsed" WindowChrome.IsHitTestVisibleInChrome="True" Click="GoUpdate"/>
+        <Button Style="{StaticResource Chrome}" Tag="M1,6 L11,6" AutomationProperties.Name="Minimize" Click="Minimise"/><Button x:Name="btnMax" Style="{StaticResource Chrome}" Tag="M1,1 L11,1 L11,11 L1,11 Z" AutomationProperties.Name="Maximize" Click="Maximise"/><Button Style="{StaticResource Chrome}" Tag="M1,1 L11,11 M11,1 L1,11" AutomationProperties.Name="Close" Click="CloseMe"/>
+      </StackPanel>
+    </DockPanel>
+  </Grid>
+</Window>

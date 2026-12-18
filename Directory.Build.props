@@ -1,0 +1,8 @@
+<Project>
+  <PropertyGroup>
+    <!-- .NET's Git step cannot read a SHA-256 repository yet -->
+    <EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>
+    <EnableSourceLink>false</EnableSourceLink>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+  </PropertyGroup>
+</Project>
