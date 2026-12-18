@@ -46,11 +46,17 @@ jobs:
           if (-not $p.WaitForExit(240000)) { $p.Kill(); 'Timed out' }
           Get-Content o.txt, e.txt, "$env:LOCALAPPDATA\DuplicateOrganizer\errors.txt" -ErrorAction SilentlyContinue
           if ((Get-ChildItem shots -Filter *.png -ErrorAction SilentlyContinue).Count -lt 13) { exit 1 }
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: shots
-          path: shots
+      - name: Save the screenshots to the screens branch
+        if: always() && startsWith(github.ref, 'refs/heads/')
+        shell: bash
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          auth=$(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)
+          echo "::add-mask::$auth"
+          mkdir pics && cd pics && git init -q --object-format=sha256 -b screens && cp ../shots/*.png . && git add -A
+          git -c user.name="github-actions" -c user.email="github-actions@users.noreply.github.com" commit -qm "Screens from ${GITHUB_SHA:0:8}"
+          git -c "http.extraheader=AUTHORIZATION: basic $auth" push -q -f "https://github.com/$GITHUB_REPOSITORY" screens
       - name: Release
         if: startsWith(github.ref, 'refs/tags/v')
         shell: pwsh

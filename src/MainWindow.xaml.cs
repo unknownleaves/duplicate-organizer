@@ -297,7 +297,7 @@ namespace DuplicateOrganizer
         // ---------- pictures of every screen, for the automatic checks
         public void Film(string dir, string folder)
         {
-            filming = true; Directory.CreateDirectory(dir); Width = 1280; Height = 800; crystal.Still = false;
+            filming = true; Directory.CreateDirectory(dir); Width = 1280; Height = 800; Root.Width = 1280; Root.Height = 800; Root.HorizontalAlignment = HorizontalAlignment.Left; Root.VerticalAlignment = VerticalAlignment.Top; crystal.Still = false;
             Action<string, double> snap = (name, secs) =>
             {
                 UpdateLayout(); Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.Background); for (double t = 0; t < secs; t += 0.04) { crystal.Tick(0.04); } for (int i = 0; i < 60; i++) tunnel.Tick(0.05); tunnel.Settle(); UpdateLayout();
@@ -305,7 +305,7 @@ namespace DuplicateOrganizer
             };
             Loaded += async (s, e) =>
             {
-                await Task.Delay(300); var sw = Stopwatch.StartNew(); for (int i = 0; i < 60; i++) crystal.Tick(0.016); Console.WriteLine("crystal frame " + sw.ElapsedMilliseconds / 60.0 + " ms at " + (int)ActualWidth + "x" + (int)ActualHeight);
+                await Task.Delay(300); var sw = Stopwatch.StartNew(); for (int i = 0; i < 60; i++) crystal.Tick(0.016); Console.WriteLine("crystal frame " + sw.ElapsedMilliseconds / 60.0 + " ms at " + (int)crystal.ActualWidth + "x" + (int)crystal.ActualHeight);
                 path.Text = folder; snap("01-home", 4); var scan = Scan(); bool took = false;
                 while (!scan.IsCompleted) { if (!took && crystal.Progress > 0.6 && matches > 1) { took = true; snap("02-scan", 3); } await Task.Delay(15); }
                 await scan; for (int i = 0; i < 400 && tunnel.Pics.Any(p => p.Any(q => q == null)); i++) await Task.Delay(50); list.SelectedIndex = vms.FindIndex(v => v.Set.Items.Count > 2); await Task.Delay(200); for (int i = 0; i < 600 && tunnel.Pics.Any(p => p.Any(q => q == null)); i++) await Task.Delay(50);
