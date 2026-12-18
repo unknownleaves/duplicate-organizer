@@ -40,6 +40,6 @@ Your files never leave your PC. The app only contacts GitHub, to check for and d
 | `src/Updater.cs` | Checks for, verifies, installs and rolls back updates |
 | `tests/` | Tests for matching, moving, undo and updating |
 
-Every change is built, tested and photographed on Windows by GitHub Actions. To release, change `Version` in `src/DuplicateOrganizer.csproj` and `NOTES.md`, then push a tag such as `v2.0.0`.
+Every change is built, tested and photographed on Windows by GitHub Actions. To release, change `Version` in `src/DuplicateOrganizer.csproj` and `NOTES.md`, then press **Run workflow** on the *Build, test and release* page under Actions.
 
 The fonts, Tomorrow and IBM Plex Sans, are under the SIL Open Font License (`src/fonts`).

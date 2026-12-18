@@ -1,9 +1,9 @@
-name: Windows build and test
+name: Build, test and release
 on:
   push:
     branches: [main, 'build/**']
-    tags: ['v*']
   pull_request:
+  workflow_dispatch:   # the Run workflow button: does all of this, then releases the version in the project file
 permissions:
   contents: write
 jobs:
@@ -59,12 +59,28 @@ jobs:
           git -c user.name="github-actions" -c user.email="github-actions@users.noreply.github.com" commit -qm "Screens from ${GITHUB_SHA:0:8}"
           git -c "http.extraheader=AUTHORIZATION: basic $auth" push -q -f "https://github.com/$GITHUB_REPOSITORY" screens
       - name: Release
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: github.event_name == 'workflow_dispatch'
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $v = '${{ github.ref_name }}'.TrimStart('v')
-          if ((Get-Item out\DuplicateOrganizer.exe).VersionInfo.ProductVersion -ne $v) { "The tag does not match the version in the project file"; exit 1 }
-          gh release create ${{ github.ref_name }} out\DuplicateOrganizer.exe --repo $env:GITHUB_REPOSITORY --title "Duplicate Organizer $v" --notes-file NOTES.md
-          if ($LASTEXITCODE) { exit 1 }
+          if ('${{ github.event.repository.private }}' -eq 'true') { '::error::Make the repository public first, or nobody can download the app.'; exit 1 }
+          $v = ([xml](Get-Content src/DuplicateOrganizer.csproj)).Project.PropertyGroup.Version
+          gh release create "v$v" out\DuplicateOrganizer.exe --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --title "Duplicate Organizer $v" --notes-file NOTES.md
+          exit $LASTEXITCODE
+  install:
+    name: Install it the way a person would
+    if: github.event_name == 'workflow_dispatch'
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 15
+    permissions: {}
+    steps:
+      - shell: powershell
+        run: |
+          Start-Sleep 15
+          irm https://raw.githubusercontent.com/unknownleaves/duplicate-organizer/main/install.ps1 | iex
+          Start-Sleep 5
+          $p = Get-Process DuplicateOrganizer -ErrorAction SilentlyContinue
+          if (-not $p -or $p.Path -notlike "$env:LOCALAPPDATA*") { 'The installed app did not open'; exit 1 }
+          "Installed and open: $($p.Path)"; $p | Stop-Process
