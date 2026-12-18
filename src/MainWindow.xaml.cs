@@ -297,7 +297,7 @@ namespace DuplicateOrganizer
         // ---------- pictures of every screen, for the automatic checks
         public void Film(string dir, string folder)
         {
-            filming = true; Directory.CreateDirectory(dir); Width = 1280; Height = 800; Root.Width = 1280; Root.Height = 800; Root.HorizontalAlignment = HorizontalAlignment.Left; Root.VerticalAlignment = VerticalAlignment.Top; crystal.Still = false;
+            filming = true; Directory.CreateDirectory(dir); Width = 1280; Height = 800; Left = Top = 0; WindowStartupLocation = WindowStartupLocation.Manual; crystal.Still = false;
             Action<string, double> snap = (name, secs) =>
             {
                 UpdateLayout(); Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.Background); for (double t = 0; t < secs; t += 0.04) { crystal.Tick(0.04); } for (int i = 0; i < 60; i++) tunnel.Tick(0.05); tunnel.Settle(); UpdateLayout();

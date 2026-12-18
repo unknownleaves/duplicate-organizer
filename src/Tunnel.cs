@@ -24,11 +24,12 @@ namespace DuplicateOrganizer
         public static double Left(int n, int i) { double w = Width(n); return 826 - (n * w + (n - 1) * 14) / 2 + i * (w + 14); }
         public static double Top(int n) => n >= 3 ? 458 : 428;
 
+        double Rest => Math.Round(Time * Math.Max(0, Slices - 1));   // always comes to rest on a whole frame
         public void Reset() { tau = 0; Time = 0; Fuse = false; fuse = 0; }
-        public void Settle() { Alpha = Show ? 1 : 0; fuse = Fuse ? 1 : 0; tau = Time * Math.Max(0, Slices - 1); InvalidateVisual(); }
+        public void Settle() { Alpha = Show ? 1 : 0; fuse = Fuse ? 1 : 0; tau = Rest; InvalidateVisual(); }
         public void Tick(double dt)
         {
-            double was = Alpha; clock += dt; Alpha += ((Show ? 1 : 0) - Alpha) * (1 - Math.Exp(-dt * 5)); fuse += ((Fuse ? 1 : 0) - fuse) * (1 - Math.Exp(-dt * 4.5)); tau += (Time * Math.Max(0, Slices - 1) - tau) * (1 - Math.Exp(-dt * 6));
+            double was = Alpha; clock += dt; Alpha += ((Show ? 1 : 0) - Alpha) * (1 - Math.Exp(-dt * 5)); fuse += ((Fuse ? 1 : 0) - fuse) * (1 - Math.Exp(-dt * 4.5)); tau += (Rest - tau) * (1 - Math.Exp(-dt * 6));
             if (Alpha > 0.005 || was > 0.005) InvalidateVisual();
         }
         protected override void OnRender(DrawingContext d)
@@ -96,7 +97,7 @@ namespace DuplicateOrganizer
                 for (int y = 0; y < h; y++) for (int x = 0; x < w; x++)
                 {
                     int c = (int)(x / cw), r = (int)(y / ch), i = r * cols + c; double v = n == 0 ? 0 : b[i % n] / 255.0; bool gap = x - c * cw > cw * 0.78 || y - r * ch > ch * 0.78;
-                    double a = gap || v < 0.15 ? 0 : v * v * 0.85; int R = 10, G = 20, B = 36; int TR = v > 0.93 ? 235 : 77, TG = v > 0.93 ? 244 : 164, TB = 250;
+                    double a = gap || v < 0.05 ? 0 : 0.12 + v * v * 0.8; int R = 10, G = 20, B = 36; int TR = v > 0.93 ? 235 : 77, TG = v > 0.93 ? 244 : 164, TB = 250;
                     px[y * w + x] = (int)(R + (TR - R) * a) << 16 | (int)(G + (TG - G) * a) << 8 | (int)(B + (TB - B) * a);
                 }
                 var s = BitmapSource.Create(w, h, 96, 96, PixelFormats.Bgr32, null, px, w * 4); s.Freeze(); return s;

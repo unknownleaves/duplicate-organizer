@@ -42,6 +42,7 @@ jobs:
       - name: Open the app and use every screen
         shell: pwsh
         run: |
+          Set-DisplayResolution -Width 1920 -Height 1080 -Force
           $p = Start-Process "$pwd\out\DuplicateOrganizer.exe" -ArgumentList '--shots', "$pwd\shots", "$env:RUNNER_TEMP\work" -PassThru -RedirectStandardOutput o.txt -RedirectStandardError e.txt
           if (-not $p.WaitForExit(240000)) { $p.Kill(); 'Timed out' }
           Get-Content o.txt, e.txt, "$env:LOCALAPPDATA\DuplicateOrganizer\errors.txt" -ErrorAction SilentlyContinue
@@ -66,3 +67,14 @@ jobs:
           $v = '${{ github.ref_name }}'.TrimStart('v')
           if ((Get-Item out\DuplicateOrganizer.exe).VersionInfo.ProductVersion -ne $v) { "The tag does not match the version in the project file"; exit 1 }
           gh release create ${{ github.ref_name }} out\DuplicateOrganizer.exe --repo $env:GITHUB_REPOSITORY --title "Duplicate Organizer $v" --notes-file NOTES.md
+          if ($LASTEXITCODE) { exit 1 }
+      - name: Install the release the way a person would
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: powershell
+        run: |
+          Start-Sleep 10
+          & .\install.ps1
+          Start-Sleep 5
+          $p = Get-Process DuplicateOrganizer -ErrorAction SilentlyContinue
+          if (-not $p -or $p.Path -notlike "$env:LOCALAPPDATA*") { 'The installed app did not open'; exit 1 }
+          "Installed and open: $($p.Path)"; $p | Stop-Process

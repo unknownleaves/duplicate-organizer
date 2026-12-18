@@ -1,5 +1,5 @@
 <Window x:Class="DuplicateOrganizer.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:l="clr-namespace:DuplicateOrganizer"
-        Title="Duplicate Organizer" Width="1280" Height="800" MinWidth="900" MinHeight="580" WindowStartupLocation="CenterScreen" Background="#04060A" Icon="app.ico" AllowDrop="True" UseLayoutRounding="True" TextOptions.TextFormattingMode="Ideal">
+        Title="Duplicate Organizer" Width="1280" Height="800" MinWidth="900" MinHeight="580" WindowStartupLocation="CenterScreen" Background="#04060A" Icon="app.ico" AllowDrop="True" Foreground="{StaticResource Text}" FontFamily="{StaticResource Body}" FontSize="14" UseLayoutRounding="True" TextOptions.TextFormattingMode="Ideal">
   <WindowChrome.WindowChrome><WindowChrome CaptionHeight="44" ResizeBorderThickness="6" GlassFrameThickness="0,0,0,1" CornerRadius="0" UseAeroCaptionButtons="False"/></WindowChrome.WindowChrome>
   <Grid x:Name="Root" Background="#04060A">
     <l:Crystal x:Name="crystal"/>

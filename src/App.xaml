@@ -11,7 +11,6 @@
     <SolidColorBrush x:Key="Orange" Color="#FF9E5E"/>
     <SolidColorBrush x:Key="Link" Color="#8FD0FF"/>
     <SolidColorBrush x:Key="Glass" Color="#D20E1624"/>
-    <Style TargetType="TextBlock"><Setter Property="Foreground" Value="{StaticResource Text}"/><Setter Property="FontFamily" Value="{StaticResource Body}"/><Setter Property="FontSize" Value="14"/></Style>
     <Style x:Key="Focus"><Setter Property="Control.Template"><Setter.Value><ControlTemplate><Rectangle Margin="-3" Stroke="#FFFFFF" StrokeThickness="2"/></ControlTemplate></Setter.Value></Setter></Style>
     <Style x:Key="Title" TargetType="TextBlock"><Setter Property="Foreground" Value="{StaticResource Text}"/><Setter Property="FontFamily" Value="{StaticResource Head}"/><Setter Property="FontSize" Value="52"/><Setter Property="TextWrapping" Value="Wrap"/><Setter Property="LineStackingStrategy" Value="BlockLineHeight"/><Setter Property="LineHeight" Value="55"/></Style>
     <Style x:Key="Sub" TargetType="TextBlock"><Setter Property="Foreground" Value="{StaticResource Quiet}"/><Setter Property="FontFamily" Value="{StaticResource Body}"/><Setter Property="FontSize" Value="15"/><Setter Property="TextWrapping" Value="Wrap"/><Setter Property="LineHeight" Value="22"/></Style>

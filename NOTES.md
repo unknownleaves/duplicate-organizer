@@ -1,0 +1,5 @@
+- A new look: your folder is a living 3D crystal, with a block for every file
+- Travel through matching videos frame by frame, and fuse the copies to check them
+- The best version is picked for you: 4K over 1080p, and 1080p over 480p. It stays where it is and the others move
+- Faster, lighter scans, and it remembers files it has already checked
+- History with undo for each run, and updates built in
