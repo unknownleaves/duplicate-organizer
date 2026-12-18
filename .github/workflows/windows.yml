@@ -1,0 +1,36 @@
+name: Windows build and test
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Script parses and matches the source
+        shell: powershell
+        run: |
+          $errs = $null; $tok = $null
+          $ast = [Management.Automation.Language.Parser]::ParseFile("$pwd\install.ps1", [ref]$tok, [ref]$errs)
+          if ($errs.Count) { $errs; exit 1 }
+          $h = $ast.FindAll({ param($n) $n -is [Management.Automation.Language.StringConstantExpressionAst] -and "$($n.StringConstantType)" -eq 'SingleQuotedHereString' }, $true)[0].Value
+          if ($h.Replace("`r", '').Trim() -ne [IO.File]::ReadAllText("$pwd\src\App.cs").Replace("`r", '').Trim()) { 'install.ps1 is out of date: run setup/build.sh'; exit 1 }
+      - name: Run the install script
+        shell: powershell
+        run: |
+          & .\install.ps1
+          Start-Sleep 5
+          $p = Get-Process DuplicateOrganizer -ErrorAction SilentlyContinue
+          if (-not $p) { 'The app did not stay open'; exit 1 }
+          "Window title: $($p.MainWindowTitle)"
+          $p | Stop-Process
+          if (-not (Test-Path "$env:LOCALAPPDATA\DuplicateOrganizer\ffmpeg.exe")) { 'FFmpeg missing'; exit 1 }
+      - name: Test scan, move and undo
+        shell: powershell
+        run: |
+          $csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+          & $csc /nologo /main:Tests /out:Tests.exe /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Core.dll src\App.cs tests\Tests.cs
+          if ($LASTEXITCODE) { exit 1 }
+          & .\Tests.exe "$env:LOCALAPPDATA\DuplicateOrganizer\ffmpeg.exe" work
+          exit $LASTEXITCODE
