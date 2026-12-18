@@ -378,7 +378,7 @@ namespace DuplicateOrganizer
             if (p == lastPct && now - lastTick < 100) return;
             lastPct = p; lastTick = now; Report(stage, what, pct);
         }
-        int Workers => opt.Power == 0 ? 1 : opt.Power == 2 ? Math.Max(1, Math.Min(8, Environment.ProcessorCount - 1)) : Math.Max(1, Math.Min(3, Environment.ProcessorCount / 2));
+        int Workers => opt.Power == 0 ? 1 : opt.Power == 2 ? Math.Max(1, Math.Min(8, Environment.ProcessorCount)) : Math.Max(1, Math.Min(3, Environment.ProcessorCount / 2));
 
         void Walk(string dir, List<Item> found)
         {
