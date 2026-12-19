@@ -45,13 +45,37 @@ namespace DuplicateOrganizer
         public int Pages => (Set.Items.Count - 1 + 1) / 2;
     }
 
+    public class ExtraVm : INotifyPropertyChanged
+    {
+        public event PropertyChangedEventHandler PropertyChanged;
+        static readonly SemaphoreSlim gate = new SemaphoreSlim(2); public static volatile bool Pause;
+        public Extra E; public Action Changed = delegate { }; bool tick, asked; ImageSource thumb; public string Trouble;
+        public bool Tick { get { return tick; } set { if (tick == value) return; tick = value; Say("Tick"); Changed(); } }
+        public bool Risky => E.Safety == Safety.BestIsMissing || E.Safety == Safety.IsBest;
+        public string Title => IO.Path.GetFileName(E.Path);
+        public string Full => E.Path;
+        public string BestFull => E.BestPath ?? "Organized by an older version, which did not write down the best copy";
+        public string Size => MainWindow.Nice(E.Size);
+        public string Meta => Trouble ?? (E.Safety == Safety.BestIsSafe ? "Best copy is safe: " + IO.Path.GetFileName(E.BestPath) : E.Safety == Safety.IsBest ? "This is the best copy of its set" : E.Safety == Safety.BestIsMissing ? "Best copy not found, so this may be your last one" : "In " + IO.Path.GetFileName(E.Set) + ". Check you still have another copy");
+        public Brush Tone => Trouble != null || Risky ? MainWindow.Orange : MainWindow.Quiet;
+        public ImageSource Thumb
+        {
+            get
+            {
+                if (!asked) { asked = true; var it = new Item { Path = E.Path, Kind = Engine.KindOf(E.Path) }; Task.Run(async () => { await gate.WaitAsync(); try { if (!Pause) thumb = Pictures.Frame(it, 3, 144); } finally { gate.Release(); } Say("Thumb"); }); }
+                return thumb;
+            }
+        }
+        public void Say(string p) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(p));
+    }
+
     public partial class MainWindow : Window
     {
         readonly Settings set; readonly Memory memory; readonly History history;
         Dictionary<string, FrameworkElement> views; string view = "home", back = "results"; string root = "";
         Engine engine; ScanResult result; List<SetVm> vms = new List<SetVm>(); SetVm cur; Run lastRun; Release release; bool cancelUpdate, busy; int histPage, matches;
         readonly Stopwatch clock = Stopwatch.StartNew(); double lastFrame; bool filming;
-        static readonly Brush Quiet = B("#9FB0C7"), Text = B("#EEF4FC"), Rule = B("#3896BEEB"), Orange = B("#FF9E5E");
+        internal static readonly Brush Quiet = B("#9FB0C7"), Text = B("#EEF4FC"), Rule = B("#3896BEEB"), Orange = B("#FF9E5E");
         static Brush B(string c) { var b = (Brush)new BrushConverter().ConvertFromString(c); b.Freeze(); return b; }
         Style S(string k) => (Style)Application.Current.FindResource(k);
         public static string Nice(long b) => b >= 1L << 30 ? (b / 1073741824.0).ToString("0.00") + " GB" : b >= 1 << 20 ? (b / 1048576.0).ToString(b >= 100 << 20 ? "0" : "0.0") + " MB" : Math.Max(1, b / 1024) + " KB";
@@ -63,7 +87,7 @@ namespace DuplicateOrganizer
             InitializeComponent(); Directory.CreateDirectory(Settings.Dir);
             set = Settings.Load(); memory = new Memory(IO.Path.Combine(Settings.Dir, "memory.bin")); history = new History(IO.Path.Combine(Settings.Dir, "history"));
             Engine.Ffmpeg = IO.Path.Combine(Settings.Dir, "ffmpeg.exe");
-            views = new Dictionary<string, FrameworkElement> { { "home", vHome }, { "scan", vScan }, { "clean", vClean }, { "results", vResults }, { "skipped", vSkipped }, { "confirm", vConfirm }, { "done", vDone }, { "history", vHistory }, { "settings", vSettings }, { "update", vUpdate }, { "updating", vUpdating } };
+            views = new Dictionary<string, FrameworkElement> { { "home", vHome }, { "scan", vScan }, { "clean", vClean }, { "results", vResults }, { "skipped", vSkipped }, { "confirm", vConfirm }, { "done", vDone }, { "history", vHistory }, { "delete", vDelete }, { "settings", vSettings }, { "update", vUpdate }, { "updating", vUpdating } };
             path.Text = set.Folder; optSub.IsChecked = set.Subfolders; optVid.IsChecked = set.Videos;
             if (!File.Exists(Engine.Ffmpeg)) { optVid.IsChecked = false; optVid.IsEnabled = false; vidNote.Text = "Needs FFmpeg. Run the setup script again to add it."; }
             crystal.Still = !SystemParameters.ClientAreaAnimation; BuildSettings(); Go("home"); btnScan.IsEnabled = path.Text.Trim().Length > 0;
@@ -86,10 +110,11 @@ namespace DuplicateOrganizer
 
         void Go(string v)
         {
+            if (view == "delete" && v != "delete") { ExtraVm.Pause = true; crystal.Reset(result != null ? Math.Max(1, result.Files) : 1284); }
             view = v; foreach (var p in views) p.Value.Visibility = p.Key == v ? Visibility.Visible : Visibility.Collapsed;
             pads.Visibility = v == "confirm" || v == "done" ? Visibility.Visible : Visibility.Collapsed; tunnel.Show = v == "results" && cur != null;
             if (!crystal.Still && !filming) views[v].BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(260)));
-            tabScan.IsChecked = v == "home" || v == "scan"; tabResults.IsChecked = v == "results" || v == "clean" || v == "skipped" || v == "confirm" || v == "done"; tabHistory.IsChecked = v == "history"; tabSettings.IsChecked = v == "settings" || v == "update" || v == "updating";
+            tabScan.IsChecked = v == "home" || v == "scan"; tabResults.IsChecked = v == "results" || v == "clean" || v == "skipped" || v == "confirm" || v == "done"; tabHistory.IsChecked = v == "history" || v == "delete"; tabSettings.IsChecked = v == "settings" || v == "update" || v == "updating";
             tabResults.IsEnabled = result != null; tabResults.Opacity = result != null ? 1 : 0.45; dock.IsEnabled = !busy; dock.Opacity = busy ? 0.4 : 1; crystal.Aim(v);
         }
         void GoHome(object s, RoutedEventArgs e) => Go("home");
@@ -195,7 +220,7 @@ namespace DuplicateOrganizer
         void BackFromSkipped(object s, RoutedEventArgs e) => Go(back);
 
         // ---------- organizing
-        List<Job> Jobs() => vms.Select(v => new Job { Name = v.Set.Best.Name, Items = v.Moving(set.Stay) }).Where(j => j.Items.Count > 0).ToList();
+        List<Job> Jobs() => vms.Select(v => new Job { Name = v.Set.Best.Name, Items = v.Moving(set.Stay), Best = v.Set.Best }).Where(j => j.Items.Count > 0).ToList();
         void Pads(List<SetVm> v)
         {
             crystal.SetGroups(v.Select(x => { var m = x.Moving(set.Stay); return x.Set.Items.Where(i => !m.Contains(i)).Concat(m).Select(i => i.Index); })); crystal.SetPads(v.Select(x => x.Moving(set.Stay).Count).ToList(), set.Stay); pads.Children.Clear();
@@ -217,7 +242,7 @@ namespace DuplicateOrganizer
             await Task.Run(() => { try { run = history.Begin(root, outDir, result.Files, jobs.Count); n = Mover.Organize(run, jobs, errors); } catch (Exception x) { err = x; } });
             busy = false; if (err != null) errors.Add(err.Message); lastRun = run; result = null; vms = new List<SetVm>(); cur = null;
             doneTitle.Text = n > 0 ? "Sorted" : "Nothing moved"; doneText.Text = Many(n, "file is", "files are") + " now in " + Many(jobs.Count, "folder", "folders") + "." + (set.Stay ? " The best copy of each one is right where it was." : "") + (errors.Count > 0 ? "\n\n" + Many(errors.Count, "file was", "files were") + " left alone. " + errors[0] : "");
-            btnUndoLast.IsEnabled = run != null && run.CanUndo; btnOpen.IsEnabled = n > 0; Go("done");
+            btnUndoLast.IsEnabled = run != null && run.CanUndo; btnOpen.IsEnabled = btnClearLast.IsEnabled = n > 0; Go("done");
         }
         void OpenOut(object s, RoutedEventArgs e) { if (lastRun != null && Directory.Exists(lastRun.OutDir)) Open(lastRun.OutDir); }
         async Task<string> Undo(Run r)
@@ -225,7 +250,7 @@ namespace DuplicateOrganizer
             busy = true; dock.IsEnabled = false; var errors = new List<string>(); int n = 0; await Task.Run(() => { try { n = Mover.Undo(r, errors); } catch (Exception x) { errors.Add(x.Message); } }); busy = false; result = null;
             return Many(n, "file is", "files are") + " back where " + (n == 1 ? "it" : "they") + " came from." + (errors.Count > 0 ? " " + Many(errors.Count, "file", "files") + " could not be moved: " + errors[0] : "");
         }
-        async void UndoLast(object s, RoutedEventArgs e) { if (lastRun == null) return; btnUndoLast.IsEnabled = btnOpen.IsEnabled = false; string t = await Undo(lastRun); doneTitle.Text = "Put back"; doneText.Text = t; Pads(new List<SetVm>()); Go("done"); }
+        async void UndoLast(object s, RoutedEventArgs e) { if (lastRun == null) return; btnUndoLast.IsEnabled = btnOpen.IsEnabled = btnClearLast.IsEnabled = false; string t = await Undo(lastRun); doneTitle.Text = "Put back"; doneText.Text = t; Pads(new List<SetVm>()); Go("done"); }
 
         // ---------- history
         void Newer(object s, RoutedEventArgs e) { histPage--; ShowHistory(); crystal.Aim("history"); }
@@ -233,6 +258,7 @@ namespace DuplicateOrganizer
         void ShowHistory()
         {
             var all = history.All().Where(r => r.Moves.Count > 0).ToList(); histPage = Math.Max(0, Math.Min(histPage, (all.Count - 1) / 4)); var page = all.Skip(histPage * 4).Take(4).ToList(); runs.Children.Clear();
+            btnClearAll.Visibility = all.Any(r => r.CanUndo) ? Visibility.Visible : Visibility.Collapsed;
             noHistory.Visibility = all.Count == 0 ? Visibility.Visible : Visibility.Collapsed; newer.Visibility = older.Visibility = all.Count > 4 ? Visibility.Visible : Visibility.Collapsed; newer.IsEnabled = histPage > 0; older.IsEnabled = (histPage + 1) * 4 < all.Count;
             double top = Math.Sqrt(Math.Max(1, page.Count == 0 ? 1 : page.Max(r => Math.Max(r.Files, r.Moves.Count))));
             crystal.SetLayers(page.Select(r => new[] { (int)Math.Max(7, Math.Round(17 * Math.Sqrt(Math.Max(1, Math.Max(r.Files, r.Moves.Count))) / top)), r.Undone ? 0 : Math.Min(40, r.Moves.Count) }).ToList());
@@ -241,12 +267,69 @@ namespace DuplicateOrganizer
                 var r = page[i]; var g = new Grid { Width = 692, Height = 112 }; g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(300) }); g.ColumnDefinitions.Add(new ColumnDefinition()); g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
                 if (i > 0) { var l = new Rectangle { Height = 1, Fill = Rule, VerticalAlignment = VerticalAlignment.Top }; Grid.SetColumnSpan(l, 3); g.Children.Add(l); }
                 string day = r.When.Date == DateTime.Today ? "Today" : r.When.Date == DateTime.Today.AddDays(-1) ? "Yesterday" : r.When.ToString("d MMMM"); var a = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 16, 0) }; a.Children.Add(T(day + ", " + r.When.ToShortTimeString(), 15, Text, FontWeights.SemiBold)); var f = T(r.Folder, 13, Quiet, FontWeights.Normal); f.ToolTip = r.Folder; a.Children.Add(f); g.Children.Add(a);
-                var b = T(r.Undone ? "Put back" : Many(r.Moves.Count, "file", "files") + ", " + Many(r.Sets, "folder", "folders"), 15, r.Undone ? Quiet : Text, FontWeights.Normal); b.VerticalAlignment = VerticalAlignment.Center; b.TextWrapping = TextWrapping.Wrap; Grid.SetColumn(b, 1); g.Children.Add(b);
+                var b = T(r.Undone ? "Put back" : r.Deleted.Count >= r.Moves.Count ? Many(r.Moves.Count, "file", "files") + ", deleted" : Many(r.Moves.Count, "file", "files") + ", " + (r.Deleted.Count > 0 ? r.Deleted.Count + " deleted" : Many(r.Sets, "folder", "folders")), 15, r.Undone ? Quiet : Text, FontWeights.Normal); b.VerticalAlignment = VerticalAlignment.Center; b.TextWrapping = TextWrapping.Wrap; Grid.SetColumn(b, 1); g.Children.Add(b);
                 if (r.CanUndo) { var u = new Button { Style = S("Ghost"), Content = "Undo", VerticalAlignment = VerticalAlignment.Center }; Grid.SetColumn(u, 2); u.Click += async (s, e) => { u.IsEnabled = false; b.Text = await Undo(r); ShowHistory(); if (Mover_Left(r)) MessageBox.Show(this, b.Text, Title); Go("history"); }; g.Children.Add(u); }
                 Canvas.SetLeft(g, 540); Canvas.SetTop(g, 168 + i * 112); runs.Children.Add(g);
             }
         }
         static bool Mover_Left(Run r) => !r.Undone;
+
+        // ---------- force delete
+        List<ExtraVm> extras = new List<ExtraVm>(); bool fromDone, closing;
+        void ClearLast(object s, RoutedEventArgs e) { fromDone = true; OpenDelete(); }
+        void ClearAll(object s, RoutedEventArgs e) { fromDone = false; OpenDelete(); }
+        void LeaveDelete(object s, RoutedEventArgs e)
+        {
+            if (fromDone && lastRun != null && lastRun.CanUndo) { Go("done"); Pads(new List<SetVm>()); crystal.Aim("done"); } else { histPage = 0; ShowHistory(); Go("history"); }
+        }
+        void OpenDelete(string note = "")
+        {
+            ExtraVm.Pause = false; var list = Extra.In(fromDone && lastRun != null ? new List<Run> { lastRun } : history.All()); extras = list.Select(x => new ExtraVm { E = x, Changed = DeleteCounts }).ToList(); delList.ItemsSource = extras;
+            delText.Text = extras.Count == 0 ? "The duplicates folder is empty." : "Tick what you want gone for good. These are the copies that were moved into your duplicates folder.";
+            crystal.SetMarked(new bool[0]); crystal.Reset(Math.Max(1, extras.Count)); Ask(null, null, null, null); Go("delete"); DeleteCounts(); delNote.Text = note;
+        }
+        void DeleteCounts()
+        {
+            var t = extras.Where(x => x.Tick).ToList(); btnDelete.IsEnabled = t.Count > 0; btnDelete.Content = t.Count == 0 ? "Nothing ticked" : "Force delete " + Many(t.Count, "file", "files") + ", " + Nice(t.Sum(x => x.E.Size)); delAll.IsEnabled = extras.Count > 0; delAll.Content = t.Count > 0 ? "Untick all" : "Tick all"; delNote.Text = "";
+            if (view == "delete") crystal.SetMarked(extras.Select(x => x.Tick).ToArray());
+        }
+        void TickAll(object s, RoutedEventArgs e)
+        {
+            bool on = !extras.Any(x => x.Tick); foreach (var x in extras) { x.Changed = delegate { }; x.Tick = on && !x.Risky; x.Changed = DeleteCounts; } DeleteCounts(); int left = extras.Count(x => x.Risky);
+            if (on && left > 0) delNote.Text = Many(left, "file was", "files were") + " left unticked, because no better copy was found. Tick " + (left == 1 ? "it" : "them") + " yourself if you are sure.";
+        }
+        void DelKey(object s, KeyEventArgs e) { var x = delList.SelectedItem as ExtraVm; if (e.Key == Key.Space && x != null && delAsk.Visibility != Visibility.Visible) { x.Tick = !x.Tick; e.Handled = true; } }
+        void Ask(string question, string warn, string yes, string no)
+        {
+            bool on = question != null; delAsk.Visibility = on ? Visibility.Visible : Visibility.Collapsed; delPick.Visibility = on ? Visibility.Collapsed : Visibility.Visible; delList.IsEnabled = delAll.IsEnabled = !on; if (!on) { closing = false; return; }
+            delQuestion.Text = question; delWarn.Text = warn; delYes.Content = yes; delNo.Content = no; delYes.IsEnabled = delNo.IsEnabled = delBack.IsEnabled = true;
+        }
+        void AskDelete(object s, RoutedEventArgs e)
+        {
+            var t = extras.Where(x => x.Tick).ToList(); if (t.Count == 0) return; int risky = t.Count(x => x.Risky), unsure = t.Count(x => x.E.Safety == Safety.Unknown); closing = false;
+            Ask("Delete " + Many(t.Count, "file", "files") + " forever?", "This frees " + Nice(t.Sum(x => x.E.Size)) + ". Deleted files skip the Recycle Bin, and Undo cannot bring them back." + (risky > 0 ? " " + Many(risky, "file has", "files have") + " no better copy that the app can find." : "") + (unsure > 0 ? " For " + Many(unsure, "file", "files") + ", the app cannot tell if you still have another copy." : ""), "Force delete", "Keep them");
+            delNo.Focus();
+        }
+        void DeleteNo(object s, RoutedEventArgs e) { if (closing) OpenDelete("The open files were left alone."); else { Ask(null, null, null, null); DeleteCounts(); } }
+        async void DeleteYes(object s, RoutedEventArgs e) => await DeleteTicked(closing);
+        async Task DeleteTicked(bool closePrograms)
+        {
+            var t = extras.Where(x => x.Tick).ToList(); delYes.IsEnabled = delNo.IsEnabled = delBack.IsEnabled = false; busy = true; dock.IsEnabled = false; ExtraVm.Pause = true; delQuestion.Text = "Deleting"; delWarn.Text = ""; crystal.Burst();
+            var left = new List<KeyValuePair<ExtraVm, Outcome>>(); int n = 0; long freed = 0;
+            await Task.Run(() => { foreach (var x in t) { Outcome o; try { o = Force.Delete(x.E.Run, x.E.Path, closePrograms); } catch (Exception z) { o = new Outcome { Problem = z.Message }; } if (o.Deleted) { n++; freed += x.E.Size; } else left.Add(new KeyValuePair<ExtraVm, Outcome>(x, o)); } });
+            if (!crystal.Still && !filming) await Task.Delay(500); busy = false; dock.IsEnabled = true; delBack.IsEnabled = true;
+            if (lastRun != null) { var now = history.All().FirstOrDefault(r => r.File == lastRun.File); if (now != null) lastRun = now; btnUndoLast.IsEnabled = btnOpen.IsEnabled = btnClearLast.IsEnabled = lastRun.CanUndo; }
+            string done = n == 0 ? "" : Many(n, "file", "files") + " deleted, " + Nice(freed) + " freed.";
+            OpenDelete(done); if (left.Count == 0) return;
+            foreach (var p in left) { var v = extras.FirstOrDefault(x => x.E.Path == p.Key.E.Path); if (v == null) continue; v.Trouble = p.Value.Holders.Count > 0 ? "Open in " + string.Join(", ", p.Value.Holders.Select(h => h.Name).Distinct()) : "Not deleted: " + p.Value.Problem; v.Tick = true; v.Say("Meta"); v.Say("Tone"); }
+            var open = left.SelectMany(p => p.Value.Holders).Where(h => h.CanClose).Select(h => h.Name).Distinct().ToList();
+            if (open.Count > 0 && !closePrograms)
+            {
+                foreach (var v in extras) if (v.Tick && !left.Any(p => p.Key.E.Path == v.E.Path && p.Value.Holders.Any(h => h.CanClose))) v.Tick = false;
+                Ask(Many(extras.Count(x => x.Tick), "file is", "files are") + " open in " + string.Join(" and ", open) + ". Close it and delete?", (done == "" ? "" : done + " ") + "Anything you have not saved in that program will be lost.", "Close and delete", "Leave them"); closing = true; delNo.Focus();
+            }
+            else delNote.Text = (done == "" ? "" : done + " ") + Many(left.Count, "file", "files") + " could not be deleted. The reason is shown under each one.";
+        }
 
         // ---------- settings
         void Row(string t, string d, FrameworkElement c)
@@ -309,7 +392,8 @@ namespace DuplicateOrganizer
                 path.Text = folder; snap("01-home", 4); var scan = Scan(); bool took = false;
                 while (!scan.IsCompleted) { if (!took && crystal.Progress > 0.6 && matches > 1) { took = true; snap("02-scan", 3); } await Task.Delay(15); }
                 await scan; for (int i = 0; i < 400 && tunnel.Pics.Any(p => p.Any(q => q == null)); i++) await Task.Delay(50); list.SelectedIndex = vms.FindIndex(v => v.Set.Items.Count > 2); await Task.Delay(200); for (int i = 0; i < 600 && tunnel.Pics.Any(p => p.Any(q => q == null)); i++) await Task.Delay(50);
-                slider.Value = 0.2; snap("03-results", 4); slider.Value = 0.5; FuseCopies(null, null); snap("04-fused", 1); FuseCopies(null, null); list.SelectedIndex = vms.FindIndex(v => !v.Set.IsVideo); await Task.Delay(800); snap("05-files", 1); GoSkipped(null, null); snap("06-skipped", 4); Go("results"); GoConfirm(null, null); snap("07-confirm", 4); await Organize(); snap("08-done", 4);
+                slider.Value = 0.2; snap("03-results", 4); slider.Value = 0.5; FuseCopies(null, null); snap("04-fused", 1); FuseCopies(null, null); list.SelectedIndex = vms.FindIndex(v => !v.Set.IsVideo); await Task.Delay(800); snap("05-files", 1); GoSkipped(null, null); snap("06-skipped", 4); Go("results"); GoConfirm(null, null); snap("07-confirm", 4); await Organize(); snap("08-done", 4); ClearLast(null, null); TickAll(null, null); await Task.Delay(2500); snap("08b-delete", 4); AskDelete(null, null); snap("08c-ask", 1); DeleteNo(null, null);
+                var one = extras.First(x => x.E.Set.EndsWith("holiday final")); foreach (var x in extras) x.Tick = x == one; await DeleteTicked(false); snap("08d-deleted", 3); Console.WriteLine("deleted: " + delNote.Text + " best still there: " + extras.Count(x => x.E.Safety == Safety.BestIsSafe) + " of " + extras.Count);
                 histPage = 0; ShowHistory(); Go("history"); snap("09-history", 5); string undone = await Undo(history.All().First()); Console.WriteLine("undo: " + undone); BuildSettings(); Go("settings"); snap("10-settings", 4);
                 release = new Release { Version = new Version(2, 1, 0), Notes = new List<string> { "Example note one", "Example note two" } }; GoUpdate(null, null); snap("11-update", 5); crystal.Progress = 0.62; upPct.Text = "62"; upStage.Text = "Downloading"; Go("updating"); snap("12-updating", 3); result = new ScanResult { Files = 412 }; cleanText.Text = "All 412 files in this folder are different. The crystal is whole."; Go("clean"); snap("13-clean", 4);
                 Console.WriteLine("filmed"); Environment.Exit(0);

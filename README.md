@@ -7,7 +7,8 @@ A Windows app that finds duplicate files, and the same video under different tit
 - **Identical files** of any type, whatever they are called.
 - **The same video under a different title**, even in another format, size or quality, or with black bars added. It compares pictures from each video.
 - **Keeps the best version.** If it finds 480p, 1080p and 4K copies, the 4K one stays where it is and the others move. You can pick a different one.
-- **Nothing is deleted.** Extra copies move into a `_Duplicates` folder, and History can undo any run.
+- **Nothing is deleted unless you say so.** Extra copies move into a `_Duplicates` folder, and History can undo any run.
+- **Force delete** when you are ready. Tick files in the duplicates folder and remove them for good, even if they are read-only or open in another program. The app shows whether the best copy is still safe first.
 - **Light on your PC.** Quick checks rule most files out early, the work runs at low priority, and files already checked are remembered.
 
 ## Install
@@ -37,6 +38,7 @@ Your files never leave your PC. The app only contacts GitHub, to check for and d
 | `src/Engine.cs` | Finds the matches |
 | `src/History.cs` | Moves files and undoes it |
 | `src/Crystal.cs`, `src/Tunnel.cs` | The 3D crystal and the tunnel of video frames |
+| `src/Force.cs` | Deletes ticked extras for good |
 | `src/Updater.cs` | Checks for, verifies, installs and rolls back updates |
 | `tests/` | Tests for matching, moving, undo and updating |
 

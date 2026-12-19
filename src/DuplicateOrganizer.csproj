@@ -7,7 +7,7 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <AssemblyName>DuplicateOrganizer</AssemblyName>
     <RootNamespace>DuplicateOrganizer</RootNamespace>
-    <Version>2.0.0</Version>
+    <Version>2.1.0</Version>
     <Product>Duplicate Organizer</Product>
     <AssemblyTitle>Duplicate Organizer</AssemblyTitle>
     <ApplicationIcon>app.ico</ApplicationIcon>

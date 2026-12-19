@@ -12,6 +12,7 @@ public static partial class Tests
 {
     static partial void Extra()
     {
+        ForceDelete();
         var args = Environment.GetCommandLineArgs(); if (args.Length < 4) return; string app = Path.GetFullPath(args[3]), box = dir + "-update"; Directory.CreateDirectory(box);
         byte[] good = File.ReadAllBytes(app); string sha = BitConverter.ToString(SHA256.Create().ComputeHash(good)).Replace("-", "").ToLower(); string digest = sha; bool none = false;
         var web = new HttpListener(); web.Prefixes.Add("http://localhost:8977/"); web.Start();

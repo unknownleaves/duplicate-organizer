@@ -78,7 +78,7 @@
         <Grid x:Name="vDone" Visibility="Collapsed">
           <StackPanel Width="320" Margin="56,0,0,60" HorizontalAlignment="Left" VerticalAlignment="Center">
             <TextBlock x:Name="doneTitle" Style="{StaticResource Title}" FontSize="60" LineHeight="64" Text="Sorted"/><TextBlock x:Name="doneText" Style="{StaticResource Sub}" Margin="0,16,0,0"/>
-            <StackPanel Width="270" HorizontalAlignment="Left" Margin="0,24,0,0"><Button x:Name="btnOpen" Style="{StaticResource Primary}" Content="Open duplicates folder" Click="OpenOut"/><Button x:Name="btnUndoLast" Style="{StaticResource Ghost}" Margin="0,10,0,0" Content="Undo" Click="UndoLast"/><Button Style="{StaticResource Ghost}" Margin="0,10,0,0" Content="Scan another folder" Click="GoHome"/></StackPanel>
+            <StackPanel Width="270" HorizontalAlignment="Left" Margin="0,24,0,0"><Button x:Name="btnOpen" Style="{StaticResource Primary}" Content="Open duplicates folder" Click="OpenOut"/><Button x:Name="btnUndoLast" Style="{StaticResource Ghost}" Margin="0,10,0,0" Content="Undo" Click="UndoLast"/><Button x:Name="btnClearLast" Style="{StaticResource Ghost}" Margin="0,10,0,0" Content="Force delete files" Click="ClearLast"/><Button Style="{StaticResource Ghost}" Margin="0,10,0,0" Content="Scan another folder" Click="GoHome"/></StackPanel>
           </StackPanel>
         </Grid>
         <Canvas x:Name="pads" Visibility="Collapsed"/>
@@ -87,7 +87,28 @@
           <TextBlock Style="{StaticResource Title}" FontSize="44" LineHeight="48" Margin="56,60,0,0" Text="History"/>
           <TextBlock x:Name="noHistory" Style="{StaticResource Sub}" Width="420" HorizontalAlignment="Left" Margin="540,330,0,0" Text="Nothing here yet. Each time you organize a folder, it becomes a layer that you can undo."/>
           <Canvas x:Name="runs"/>
+          <Button x:Name="btnClearAll" Style="{StaticResource Ghost}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,66,48,0" Content="Force delete files" Click="ClearAll"/>
           <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,640,48,0"><Button x:Name="newer" Style="{StaticResource Ghost}" Content="Newer" Click="Newer"/><Button x:Name="older" Style="{StaticResource Ghost}" Margin="10,0,0,0" Content="Older" Click="Older"/></StackPanel>
+        </Grid>
+
+        <Grid x:Name="vDelete" Visibility="Collapsed">
+          <DockPanel Width="600" Margin="0,64,48,96" HorizontalAlignment="Right">
+            <TextBlock DockPanel.Dock="Top" Style="{StaticResource Title}" FontSize="44" LineHeight="48" Text="Force delete"/>
+            <TextBlock x:Name="delText" DockPanel.Dock="Top" Style="{StaticResource Sub}" Margin="0,8,0,10"/>
+            <DockPanel DockPanel.Dock="Top" Margin="9,0,0,4"><Button x:Name="delBack" DockPanel.Dock="Right" Style="{StaticResource Plain}" Content="Back" Click="LeaveDelete"/><Button x:Name="delAll" Style="{StaticResource Plain}" Content="Tick all" Click="TickAll" HorizontalAlignment="Left"/></DockPanel>
+            <Grid DockPanel.Dock="Bottom" Margin="0,12,0,0" MinHeight="96">
+              <StackPanel x:Name="delPick"><Button x:Name="btnDelete" HorizontalAlignment="Left" Style="{StaticResource Danger}" Height="52" Click="AskDelete"/><TextBlock x:Name="delNote" Style="{StaticResource Small}" Margin="0,8,0,0" TextWrapping="Wrap"/></StackPanel>
+              <StackPanel x:Name="delAsk" Visibility="Collapsed"><TextBlock x:Name="delQuestion" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap"/><TextBlock x:Name="delWarn" Style="{StaticResource Small}" Margin="0,4,0,12" TextWrapping="Wrap"/><StackPanel Orientation="Horizontal"><Button x:Name="delYes" Style="{StaticResource Danger}" Click="DeleteYes"/><Button x:Name="delNo" Style="{StaticResource Ghost}" Margin="12,0,0,0" Click="DeleteNo"/></StackPanel></StackPanel>
+            </Grid>
+            <ListBox x:Name="delList" Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.ScrollUnit="Pixel" ItemContainerStyle="{StaticResource Row}" KeyDown="DelKey" AutomationProperties.Name="Files in the duplicates folder">
+              <ListBox.ItemTemplate><DataTemplate>
+                <DockPanel Height="62"><CheckBox Style="{StaticResource Tick}" IsChecked="{Binding Tick, Mode=TwoWay}" AutomationProperties.Name="{Binding Title}" VerticalAlignment="Center" Margin="0,0,2,0"/>
+                  <Border Width="72" Height="41" Background="#101C2E" ClipToBounds="True"><Image Source="{Binding Thumb}" Stretch="UniformToFill"/></Border>
+                  <TextBlock DockPanel.Dock="Right" Text="{Binding Size}" Foreground="{StaticResource Quiet}" VerticalAlignment="Center" Margin="12,0,6,0"/>
+                  <StackPanel Margin="12,0,0,0" VerticalAlignment="Center"><TextBlock Text="{Binding Title}" ToolTip="{Binding Full}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/><TextBlock Text="{Binding Meta}" ToolTip="{Binding BestFull}" FontSize="13" Foreground="{Binding Tone}" TextTrimming="CharacterEllipsis"/></StackPanel></DockPanel>
+              </DataTemplate></ListBox.ItemTemplate>
+            </ListBox>
+          </DockPanel>
         </Grid>
 
         <Grid x:Name="vSettings" Visibility="Collapsed">

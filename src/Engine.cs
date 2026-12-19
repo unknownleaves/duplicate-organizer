@@ -358,6 +358,7 @@ namespace DuplicateOrganizer
     {
         static readonly HashSet<string> VideoExt = new HashSet<string>(".mp4 .mkv .avi .mov .wmv .m4v .webm .flv .mpg .mpeg .m2ts .mts .3gp .vob .ogv .divx .asf .f4v".Split(' '), StringComparer.OrdinalIgnoreCase);
         static readonly HashSet<string> ImageExt = new HashSet<string>(".jpg .jpeg .png .gif .bmp .webp .tif .tiff".Split(' '), StringComparer.OrdinalIgnoreCase);
+        public static Kind KindOf(string path) { string x = Path.GetExtension(path); return VideoExt.Contains(x) ? Kind.Video : ImageExt.Contains(x) ? Kind.Image : Kind.Other; }
         public static string Ffmpeg;
         public static int Started;   // how many times FFmpeg was started, for the speed test
         public volatile bool Stop;
@@ -391,7 +392,7 @@ namespace DuplicateOrganizer
                     // 0x1000 offline, 0x400000 online-only cloud file: reading it would start a download
                     if ((a & 0x401000) != 0) { Skip(f.FullName, "Online only, not downloaded to this PC"); continue; }
                     if ((f.Attributes & FileAttributes.System) != 0 || f.Length == 0) continue;
-                    var k = VideoExt.Contains(f.Extension) ? Kind.Video : ImageExt.Contains(f.Extension) ? Kind.Image : Kind.Other;
+                    var k = KindOf(f.Name);
                     found.Add(new Item { Path = f.FullName, Size = f.Length, Time = f.LastWriteTimeUtc, Kind = k });
                 }
                 if (!opt.Subfolders) return;

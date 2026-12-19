@@ -46,7 +46,7 @@ jobs:
           $p = Start-Process "$pwd\out\DuplicateOrganizer.exe" -ArgumentList '--shots', "$pwd\shots", "$env:RUNNER_TEMP\work" -PassThru -RedirectStandardOutput o.txt -RedirectStandardError e.txt
           if (-not $p.WaitForExit(240000)) { $p.Kill(); 'Timed out' }
           Get-Content o.txt, e.txt, "$env:LOCALAPPDATA\DuplicateOrganizer\errors.txt" -ErrorAction SilentlyContinue
-          if ((Get-ChildItem shots -Filter *.png -ErrorAction SilentlyContinue).Count -lt 13) { exit 1 }
+          if ((Get-ChildItem shots -Filter *.png -ErrorAction SilentlyContinue).Count -lt 16) { exit 1 }
       - name: Save the screenshots to the screens branch
         if: always() && startsWith(github.ref, 'refs/heads/')
         shell: bash

@@ -24,12 +24,13 @@
       </ControlTemplate></Setter.Value></Setter>
     </Style>
     <Style x:Key="Primary" TargetType="Button" BasedOn="{StaticResource Ghost}">
-      <Setter Property="Foreground" Value="{StaticResource Ink}"/><Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Foreground" Value="{StaticResource Ink}"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Background" Value="{StaticResource Ice}"/>
       <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
-        <l:Cut x:Name="c" Fill="{StaticResource Ice}" Size="14"><ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="False"/></l:Cut>
+        <l:Cut x:Name="c" Fill="{TemplateBinding Background}" Size="14"><ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="False"/></l:Cut>
         <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="c" Property="Fill" Value="#FFFFFF"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter TargetName="c" Property="Opacity" Value="0.4"/></Trigger></ControlTemplate.Triggers>
       </ControlTemplate></Setter.Value></Setter>
     </Style>
+    <Style x:Key="Danger" TargetType="Button" BasedOn="{StaticResource Primary}"><Setter Property="Background" Value="{StaticResource Orange}"/></Style>
     <Style x:Key="Plain" TargetType="Button" BasedOn="{StaticResource Ghost}">
       <Setter Property="Foreground" Value="{StaticResource Link}"/><Setter Property="Padding" Value="0"/><Setter Property="Height" Value="30"/><Setter Property="FontSize" Value="13"/>
       <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">

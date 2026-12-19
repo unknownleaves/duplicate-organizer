@@ -10,7 +10,7 @@
   </ItemGroup>
   <ItemGroup Condition="'$(TargetFramework)'=='net48'">
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
-    <Compile Include="../src/Updater.cs" />
+    <Compile Include="../src/Updater.cs;../src/Force.cs" />
     <Reference Include="System.Web;System.Web.Extensions" />
   </ItemGroup>
 </Project>

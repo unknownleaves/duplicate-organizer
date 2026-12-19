@@ -69,6 +69,9 @@ namespace DuplicateOrganizer
         public void SetPads(List<int> movedPerSet, bool bestStays) { pads = movedPerSet; stay = bestStays; }
         public void SetLayers(List<int[]> l) { layers = l; }     // width, lit blocks
         public void SetVersion(string v) { digits = v; }
+        bool[] marked = new bool[0]; bool burst;
+        public void SetMarked(bool[] m) { marked = m; burst = false; if (View == "delete") Aim("delete"); }
+        public void Burst() { burst = true; Aim("delete"); }
         public void SetStray(int n) { stray = Math.Min(8, n); }
 
         void Put(int i, double lx, double ly, double lz, double x, double y, double z, double s, float[] c, double a)
@@ -99,6 +102,10 @@ namespace DuplicateOrganizer
                 case "skipped":
                     tx = 350; ty = 400; Lattice(0.74, 0.66, 0.42, 0, true);
                     for (int s = 0; s < stray && s < N; s++) { double a = s * 2.4 + 0.5, b = Math.Sin(s * 1.7) * 0.8; Put(s * Math.Max(1, N / Math.Max(1, stray)) % N, 245 * Math.Cos(a) * Math.Cos(b), 245 * Math.Sin(b), 245 * Math.Sin(a) * Math.Cos(b), 0, 0, 0, 25, Orange, 1); }
+                    break;
+                case "delete":
+                    tx = 340; ty = 390; Lattice(0.82, 0.62, 0.5, 0, true);
+                    for (int i = 0; i < N && i < marked.Length; i++) if (marked[i]) { int b = i * V; double o = burst ? 3.4 : 1.12; Put(i, Q[b] * o + (burst ? noise[i][0] * 900 : 0), Q[b + 1] * o + (burst ? noise[i][1] * 900 : 0), Q[b + 2] * o, 0, 0, 0, burst ? 0 : Math.Min(40, unit * 0.82 * 0.62), Orange, 1); }
                     break;
                 case "results":
                     tx = 830; ty = 360;
