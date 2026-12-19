@@ -72,8 +72,8 @@ public static partial class Tests
         Ok(new Engine(o, null).Scan(dir).Sets.Count == 0, "nothing left to find afterwards");
         var again = h.All().First();
         Ok(Mover.Undo(again, errors) == 5 && State() == before && h.All().First().Undone, "undo restores everything, even after a restart");
-        Extra();
+        WindowsOnly();
         Console.WriteLine(failed == 0 ? "ALL PASSED" : failed + " FAILED"); return failed;
     }
-    static partial void Extra();
+    static partial void WindowsOnly();
 }

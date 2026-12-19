@@ -10,7 +10,7 @@ using DuplicateOrganizer;
 // The updater, end to end, against a pretend GitHub on this computer. Needs the built app as the third argument.
 public static partial class Tests
 {
-    static partial void Extra()
+    static partial void WindowsOnly()
     {
         ForceDelete();
         var args = Environment.GetCommandLineArgs(); if (args.Length < 4) return; string app = Path.GetFullPath(args[3]), box = dir + "-update"; Directory.CreateDirectory(box);
