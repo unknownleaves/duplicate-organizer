@@ -62,7 +62,7 @@ namespace DuplicateOrganizer
         {
             get
             {
-                if (!asked) { asked = true; var it = new Item { Path = E.Path, Kind = Engine.KindOf(E.Path) }; Task.Run(async () => { await gate.WaitAsync(); try { if (!Pause) thumb = Pictures.Frame(it, 3, 144); } finally { gate.Release(); } Say("Thumb"); }); }
+                if (!asked) { asked = true; var it = new Item { Path = E.Path, Kind = Engine.KindOf(E.Path) }; Task.Run(async () => { await gate.WaitAsync(); try { if (!Pause) thumb = Pictures.Frame(it, 3, 128); } finally { gate.Release(); } Say("Thumb"); }); }
                 return thumb;
             }
         }
