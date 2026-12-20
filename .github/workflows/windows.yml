@@ -64,6 +64,10 @@ jobs:
           Copy-Item out\DuplicateOrganizer.exe $exe -Force
           $p = Start-Process $exe -PassThru; Start-Sleep 10; Snap 'icon-3-new'; $p | Stop-Process
           foreach ($l in "$([Environment]::GetFolderPath('Desktop'))\Duplicate Organizer.lnk", "$pin\Duplicate Organizer.lnk") { $i = $w.CreateShortcut($l).IconLocation; "shortcut icon: $i"; if ($i -notlike '*DuplicateOrganizer-eye.ico,0') { 'error: a shortcut was not repaired' } }
+          curl.exe -sL -o $exe https://github.com/unknownleaves/duplicate-organizer/releases/download/v2.0.0/DuplicateOrganizer.exe
+          foreach ($l in "$([Environment]::GetFolderPath('Desktop'))\Duplicate Organizer.lnk", "$pin\Duplicate Organizer.lnk") { $s = $w.CreateShortcut($l); $s.IconLocation = "$exe,0"; $s.Save() }
+          & .\repair-icon.ps1; Start-Sleep 8; $p = Start-Process $exe -PassThru; Start-Sleep 8; Snap 'icon-5-repair'; $p | Stop-Process
+          "after repair: $($w.CreateShortcut("$pin\Duplicate Organizer.lnk").IconLocation)"
           [Drawing.Icon]::ExtractAssociatedIcon($exe).ToBitmap().Save("$pwd\shots\icon-4-file.png")
       - name: Save the screenshots to the screens branch
         if: always() && startsWith(github.ref, 'refs/heads/')
