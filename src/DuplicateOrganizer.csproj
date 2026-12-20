@@ -17,7 +17,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Resource Include="fonts/*.ttf;eye.png;app.ico" />
-    <Reference Include="System.Web;System.Web.Extensions" />
+    <Reference Include="System.Web;System.Web.Extensions;Microsoft.CSharp" />
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
   </ItemGroup>
 </Project>

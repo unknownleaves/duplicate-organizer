@@ -97,7 +97,13 @@ namespace DuplicateOrganizer
             StateChanged += (s, e) => { Root.Margin = WindowState == WindowState.Maximized ? new Thickness(7) : new Thickness(0); AutomationProperties.SetName(btnMax, WindowState == WindowState.Maximized ? "Restore" : "Maximize"); };
             Closing += (s, e) => { if (view == "scan" && engine != null) engine.Stop = true; if (busy && view != "scan") e.Cancel = true; };
             CompositionTarget.Rendering += Frame;
-            Loaded += (s, e) => { Updater.CleanUp(App.Exe); if (set.AutoUpdate && !filming) CheckUpdate(false); };
+            Loaded += (s, e) => { Updater.CleanUp(App.Exe); if (!filming) FixIcons(); if (set.AutoUpdate && !filming) CheckUpdate(false); };
+        }
+
+        static void FixIcons()
+        {
+            byte[] icon; using (var s = Application.GetResourceStream(new Uri("pack://application:,,,/app.ico")).Stream) using (var m = new MemoryStream()) { s.CopyTo(m); icon = m.ToArray(); }
+            var t = new Thread(() => { try { Shortcuts.Repair(App.Exe, icon); } catch { } }) { IsBackground = true }; t.SetApartmentState(ApartmentState.STA); t.Start();
         }
 
         // Runs only while the window can be seen, and slower while a scan needs the processor.

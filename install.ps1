@@ -40,5 +40,5 @@ if (-not (Test-Path $ff)) {
 $s = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path ([Environment]::GetFolderPath('Desktop')) 'Duplicate Organizer.lnk'))
 $s.TargetPath = $exe; $s.WorkingDirectory = $dir; $s.IconLocation = "$exe,0"; $s.Save()
 Write-Host "Done. Duplicate Organizer $($rel.tag_name.TrimStart('v')) is on your desktop and opening now." -ForegroundColor Green
-Start-Process $exe
+Start-Process $exe   # the app then gives its shortcuts the eye icon
 }

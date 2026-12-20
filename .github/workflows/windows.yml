@@ -47,6 +47,24 @@ jobs:
           if (-not $p.WaitForExit(240000)) { $p.Kill(); 'Timed out' }
           Get-Content o.txt, e.txt, "$env:LOCALAPPDATA\DuplicateOrganizer\errors.txt" -ErrorAction SilentlyContinue
           if ((Get-ChildItem shots -Filter *.png -ErrorAction SilentlyContinue).Count -lt 16) { exit 1 }
+      - name: Photograph the taskbar icon after upgrading from version 1
+        shell: powershell
+        continue-on-error: true
+        run: |
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          function Snap($n) { $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds; $i = New-Object Drawing.Bitmap $b.Width, 60; [Drawing.Graphics]::FromImage($i).CopyFromScreen(0, $b.Height - 60, 0, 0, $i.Size); $i.Save("$pwd\shots\$n.png"); "shot $n" }
+          "Explorer: $((Get-Process explorer -ErrorAction SilentlyContinue).Count)"
+          $dir = "$env:LOCALAPPDATA\DuplicateOrganizer"; $exe = "$dir\DuplicateOrganizer.exe"; $pin = "$env:APPDATA\Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar"; New-Item -ItemType Directory -Force $pin | Out-Null
+          Set-Content v1.cs 'using System.Windows.Forms; static class P { static void Main() { Application.Run(new Form { Text = "Duplicate Organizer" }); } }'
+          & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe "/out:$exe" /r:System.Windows.Forms.dll v1.cs
+          $w = New-Object -ComObject WScript.Shell; foreach ($p in "$([Environment]::GetFolderPath('Desktop'))\Duplicate Organizer.lnk", "$pin\Duplicate Organizer.lnk") { $s = $w.CreateShortcut($p); $s.TargetPath = $exe; $s.Save() }
+          $p = Start-Process $exe -PassThru; Start-Sleep 6; Snap 'icon-1-version1'; $p | Stop-Process; Start-Sleep 1
+          curl.exe -sL -o $exe https://github.com/unknownleaves/duplicate-organizer/releases/download/v2.0.0/DuplicateOrganizer.exe
+          $p = Start-Process $exe -PassThru; Start-Sleep 8; Snap 'icon-2-version2.0'; $p | Stop-Process; Start-Sleep 1
+          Copy-Item out\DuplicateOrganizer.exe $exe -Force
+          $p = Start-Process $exe -PassThru; Start-Sleep 10; Snap 'icon-3-new'; $p | Stop-Process
+          foreach ($l in "$([Environment]::GetFolderPath('Desktop'))\Duplicate Organizer.lnk", "$pin\Duplicate Organizer.lnk") { $i = $w.CreateShortcut($l).IconLocation; "shortcut icon: $i"; if ($i -notlike '*DuplicateOrganizer-eye.ico,0') { 'error: a shortcut was not repaired' } }
+          [Drawing.Icon]::ExtractAssociatedIcon($exe).ToBitmap().Save("$pwd\shots\icon-4-file.png")
       - name: Save the screenshots to the screens branch
         if: always() && startsWith(github.ref, 'refs/heads/')
         shell: bash

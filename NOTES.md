@@ -1,3 +1,4 @@
 - Force delete: tick files in your duplicates folder and remove them for good, from the Sorted screen or History
 - It shows whether the best copy of each video is still safe before you delete
 - Read-only and locked files are handled too. If a file is open in a program, it asks before closing it
+- The eye icon now shows on the taskbar, desktop and Start menu
