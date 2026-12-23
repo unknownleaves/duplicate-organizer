@@ -1,5 +1,7 @@
 # Duplicate Organizer
 
+> **Duplicate Organizer is not open source. All rights reserved.** You need the owner's written permission before you use, share or sell it. To ask, [open an issue](https://github.com/unknownleaves/duplicate-organizer/issues). See [LICENSE](LICENSE).
+
 A Windows app that finds duplicate files, and the same video under different titles, then sorts the extra copies into folders.
 
 ![Two copies of a video side by side](https://raw.githubusercontent.com/unknownleaves/duplicate-organizer/screens/03-results.png)
@@ -45,3 +47,7 @@ Your files never leave your PC. The app only contacts GitHub, to check for and d
 Every change is built, tested and photographed on Windows by GitHub Actions. To release, change `Version` in `src/DuplicateOrganizer.csproj` and `NOTES.md`, then press **Run workflow** on the *Build, test and release* page under Actions.
 
 The fonts, Tomorrow and IBM Plex Sans, are under the SIL Open Font License (`src/fonts`).
+
+## Licence
+
+Copyright © 2026 unknownleaves. All rights reserved. Duplicate Organizer is proprietary software. Using, copying, changing, sharing or selling it needs the owner's written permission, and unauthorised use may lead to legal action: see [LICENSE](LICENSE). Third-party components keep their own licences.
